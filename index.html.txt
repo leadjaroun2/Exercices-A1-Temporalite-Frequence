@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz: La Fréquence en Français (A1)</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --success-color: #2ecc71;
+            --error-color: #e74c3c;
+            --neutral-color: #f5f6fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #eef2f7;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .quiz-container {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            padding: 30px;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+
+        /* Barre de progression */
+        .progress-container {
+            background-color: var(--neutral-color);
+            border-radius: 10px;
+            height: 12px;
+            width: 100%;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background-color: var(--primary-color);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        /* Question et Traduction */
+        .question-box {
+            margin-bottom: 20px;
+        }
+
+        .question-text {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .translation-hint {
+            font-size: 14px;
+            color: #7f8c8d;
+            font-style: italic;
+            cursor: pointer;
+            display: inline-block;
+            background-color: #f0f2f5;
+            padding: 2px 8px;
+            border-radius: 4px;
+            user-select: none;
+        }
+
+        /* Options de réponse */
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background-color: white;
+            border: 2px solid #dcdde1;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 16px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary-color);
+            background-color: #f7f9fc;
+        }
+
+        /* États Correct / Incorrect */
+        .option-btn.correct {
+            background-color: #d4edda !important;
+            border-color: var(--success-color) !important;
+            color: #155724;
+            font-weight: bold;
+        }
+
+        .option-btn.incorrect {
+            background-color: #f8d7da !important;
+            border-color: var(--error-color) !important;
+            color: #721c24;
+        }
+
+        /* Feedback et Bouton Suivant */
+        .feedback-box {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            text-align: center;
+            display: none;
+        }
+
+        .feedback-box.correct {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .feedback-box.incorrect {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .next-btn {
+            display: block;
+            width: 100%;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .next-btn:hover {
+            background-color: #357abd;
+        }
+
+        /* Écran de fin */
+        .result-screen {
+            text-align: center;
+            display: none;
+        }
+
+        .result-score {
+            font-size: 48px;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 20px 0;
+        }
+
+        .restart-btn {
+            background-color: #2c3e50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <div id="quiz-screen">
+            <div class="stats">
+                <span id="question-number">Question 1/20</span>
+                <span id="score-display">Score: 0</span>
+            </div>
+            <div class="progress-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+
+            <div class="question-box">
+                <div class="question-text" id="question-text">Question ici</div>
+                <div class="translation-hint" id="translation-text" onclick="toggleTranslation()">👁️ Afficher la traduction / Show translation</div>
+            </div>
+
+            <div class="options-container" id="options-container">
+                </div>
+
+            <div class="feedback-box" id="feedback-box"></div>
+            <button class="next-btn" id="next-btn" onclick="nextQuestion()">Question suivante →</button>
+        </div>
+
+        <div id="result-screen" class="result-screen">
+            <h2>Quiz Terminé ! / Quiz Finished!</h2>
+            <div class="result-score" id="final-score">0 / 20</div>
+            <p id="final-message" style="font-size: 18px; font-weight: 500;"></p>
+            <button class="restart-btn" onclick="restartQuiz()">Recommencer / Restart</button>
+        </div>
+    </div>
+
+    <script>
+        // 20 Questions A1 basées sur le vocabulaire et la structure de la leçon
+        const quizData = [
+            { q: "Je mange ________ une pomme. (100%)", t: "I always eat an apple.", o: ["toujours", "souvent", "parfois", "jamais"], a: 0 },
+            { q: "Tu vas ________ chez lui. (75%)", t: "You often go to his house.", o: ["parfois", "toujours", "souvent", "jamais"], a: 2 },
+            { q: "Je mange ________ une pomme. (25%)", t: "I sometimes eat an apple.", o: ["jamais", "parfois", "toujours", "souvent"], a: 1 },
+            { q: "Je ne mange ________ de pomme. (0%)", t: "I never eat an apple.", o: ["souvent", "parfois", "toujours", "jamais"], a: 3 },
+            { q: "Je cuisine tous les ________. (Every day)", t: "I cook every day.", o: ["jours", "jour", "semaine", "mois"], a: 0 },
+            { q: "Tu joues aux jeux vidéo toutes les ________. (Every week)", t: "You play video games every week.", o: ["mois", "jours", "semaines", "semaine"], a: 2 },
+            { q: "Nous faisons du football tous les ________ après-midi.", t: "We play football every Wednesday afternoon.", o: ["mercredi", "mercredis", "lundi", "jeudi"], a: 1 },
+            { q: "Je fais du basketball tous les vendredis ________ soirée.", t: "I play basketball every Friday evening.", o: ["dans la", "en", "par", "le"], a: 1 },
+            { q: "J'étudie l'anglais tous les lundis ________ la nuit.", t: "I study English every Monday during the night.", o: ["en", "dans", "le", "par"], a: 1 },
+            { q: "________ lundi soir, je regarde un film d'action.", t: "On Monday evenings, I watch an action movie.", o: ["Le", "La", "Les", "Un"], a: 0 },
+            { q: "Nous faisons du football ________ mercredi après-midi.", t: "We play football on Wednesday afternoons.", o: ["tous", "chaque", "le", "les"], a: 2 },
+            { q: "Je lis ________ midi.", t: "I read at noon / every noon.", o: ["le", "la", "les", "chaque"], a: 0 },
+            { q: "Deux fois ________ jour, je cuisine.", t: "Twice a day, I cook.", o: ["en", "par", "le", "les"], a: 1 },
+            { q: "Une fois par ________, je bois de l'eau. (Every hour)", t: "Once an hour, I drink water.", o: ["heures", "matin", "heure", "jours"], a: 2 },
+            { q: "Je lis une biographie une fois par ________. (Once a month)", t: "I read a biography once a month.", o: ["semaine", "mois", "année", "jour"], a: 1 },
+            { q: "________ jour, je lis mon roman. (Each day)", t: "Each day, I read my novel.", o: ["Tous", "Chaque", "Le", "Chaque jours"], a: 1 },
+            { q: "Chaque ________, je bois de l'eau. (Each hour)", t: "Each hour, I drink water.", o: ["heures", "heure", "par heure", "les heures"], a: 1 },
+            { q: "Je regarde un film ________ mois. (Each month)", t: "I watch a movie each month.", o: ["chaque", "tous les", "le", "par"], a: 0 },
+            { q: "Complétez le sens : Toujours (100%) → ________ (75%)", t: "Complete the meaning: Always (100%) -> Often (75%)", o: ["Parfois", "Jamais", "Souvent", "Chaque"], a: 2 },
+            { q: "Avec 'jamais', 'un/une' devient :", t: "With 'jamais' (never), 'un/une' becomes:", o: ["des", "le", "la", "de"], a: 3 }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let translationVisible = false;
+
+        // Éléments du DOM
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionNumberText = document.getElementById('question-number');
+        const scoreDisplay = document.getElementById('score-display');
+        const progressBar = document.getElementById('progress-bar');
+        const questionText = document.getElementById('question-text');
+        const translationText = document.getElementById('translation-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackBox = document.getElementById('feedback-box');
+        const nextBtn = document.getElementById('next-btn');
+        const finalScore = document.getElementById('final-score');
+        const finalMessage = document.getElementById('final-message');
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            quizScreen.style.display = 'block';
+            resultScreen.style.display = 'none';
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            resetState();
+            const currentQuestion = quizData[currentQuestionIndex];
+            
+            // Mise à jour des textes
+            questionText.innerText = currentQuestion.q;
+            translationText.innerText = "👁️ Afficher la traduction / Show translation";
+            translationVisible = false;
+            
+            questionNumberText.innerText = `Question ${currentQuestionIndex + 1}/${quizData.length}`;
+            scoreDisplay.innerText = `Score: ${score}`;
+            
+            // Barre de progression
+            const progressPercent = (currentQuestionIndex / quizData.length) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+
+            // Génération des boutons d'options
+            currentQuestion.o.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.innerText = option;
+                button.classList.add('option-btn');
+                button.addEventListener('click', () => selectOption(index, button));
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function resetState() {
+            feedbackBox.style.display = 'none';
+            feedbackBox.className = 'feedback-box';
+            nextBtn.style.display = 'none';
+            optionsContainer.innerHTML = '';
+        }
+
+        function toggleTranslation() {
+            const currentQuestion = quizData[currentQuestionIndex];
+            if (!translationVisible) {
+                translationText.innerText = currentQuestion.t;
+                translationVisible = true;
+            } else {
+                translationText.innerText = "👁️ Afficher la traduction / Show translation";
+                translationVisible = false;
+            }
+        }
+
+        function selectOption(selectedIndex, selectedButton) {
+            const currentQuestion = quizData[currentQuestionIndex];
+            const correctIndex = currentQuestion.a;
+            
+            // Désactiver tous les boutons après le clic
+            const allButtons = optionsContainer.querySelectorAll('.option-btn');
+            allButtons.forEach(btn => btn.disabled = true);
+
+            if (selectedIndex === correctIndex) {
+                // BONNE RÉPONSE (Vert)
+                selectedButton.classList.add('correct');
+                feedbackBox.innerText = "Bravo ! C'est correct. 🎉 / Well done! That's correct.";
+                feedbackBox.classList.add('correct');
+                score++;
+                scoreDisplay.innerText = `Score: ${score}`;
+            } else {
+                // MAUVAISE RÉPONSE (Rouge)
+                selectedButton.classList.add('incorrect');
+                // Montrer aussi la bonne réponse en vert
+                allButtons[correctIndex].classList.add('correct');
+                feedbackBox.innerText = `Dommage ! La bonne réponse était : "${currentQuestion.o[correctIndex]}". ❌ / Too bad! The correct answer was: "${currentQuestion.o[correctIndex]}".`;
+                feedbackBox.classList.add('incorrect');
+            }
+
+            feedbackBox.style.display = 'block';
+            nextBtn.style.display = 'block';
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizScreen.style.display = 'none';
+            resultScreen.style.display = 'block';
+            progressBar.style.width = '100%';
+            
+            finalScore.innerText = `${score} / ${quizData.length}`;
+            
+            // Commentaires de réussite ou d'échec personnalisés et bilingues
+            if (score === quizData.length) {
+                finalMessage.innerHTML = "🏆 Parfait ! Vous avez maîtrisé la fréquence !<br><span style='color:#7f8c8d; font-size:16px;'>Perfect! You have mastered the frequency!</span>";
+            } else if (score >= 14) {
+                finalMessage.innerHTML = "👍 Très bien ! Bon travail, presque parfait !<br><span style='color:#7f8c8d; font-size:16px;'>Very good! Great job, almost perfect!</span>";
+            } else if (score >= 10) {
+                finalMessage.innerHTML = "😐 Pas mal ! Vous pouvez encore vous améliorer.<br><span style='color:#7f8c8d; font-size:16px;'>Not bad! You can still improve.</span>";
+            } else {
+                finalMessage.innerHTML = "📚 Courage ! Relisez bien la leçon et réessayez.<br><span style='color:#7f8c8d; font-size:16px;'>Keep going! Review the lesson and try again.</span>";
+            }
+        }
+
+        function restartQuiz() {
+            startQuiz();
+        }
+
+        // Lancement automatique du quiz au chargement de la page
+        startQuiz();
+    </script>
+</body>
+</html>
